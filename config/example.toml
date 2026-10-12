@@ -1,0 +1,130 @@
+# Unkalibrierte Beispielparameter, keine Prognose oder bestätigten Vertragsdaten.
+# Vorgegeben: 48 Monate, 22.000 EUR Leasing, 6.000 EUR Förderung,
+# Benzin 2,50 EUR/l und Strom 0,30 EUR/kWh. Alle weiteren Werte sind Beispiele.
+[simulation]
+months = 48
+samples = 10000
+seed = 20261012
+discount_rate = 0.03
+alpha = 0.95
+risk_weight = 0.25
+
+[usage]
+annual_km = 15000.0
+log_sd = 0.20
+# Mittelwert 1; Wiederholung nach 12 Monaten.
+seasonality = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+[economy]
+# Reihenfolge aller Vektoren/Matrizen: Benzin, Strom, Inflation, Gebrauchtmarkt.
+initial = [2.50, 0.30, 1.0, 1.0]
+# Monatliche logarithmische Drifts, keine jährlichen arithmetischen Wachstumsraten.
+drift = [0.001, 0.001, 0.00165, 0.0]
+log_sd = [0.06, 0.035, 0.003, 0.025]
+correlation = [[1.0, 0.45, 0.20, 0.10], [0.45, 1.0, 0.15, 0.10], [0.20, 0.15, 1.0, 0.20], [0.10, 0.10, 0.20, 1.0]]
+market_reversion = 0.04
+market_level = 1.0
+jump_probability = 0.0
+jump_log_size = [0.20, 0.12]
+
+[preferences]
+organization_hour = 25.0
+downtime_day = 20.0
+unplanned_event = 75.0
+
+[contract]
+purchase_price = 16000.0
+lease_total = 22000.0
+# Optional: lease_payments = [ ... ] mit genau simulation.months Einträgen.
+subsidy = 6000.0
+subsidy_month = 3
+included_km = 60000.0
+excess_km_price = 0.12
+return_probability = 0.35
+return_log_mean = 6.396929655216146 # Median 600 EUR
+return_log_sd = 0.60
+
+[residual]
+age_depreciation = 0.12
+mileage_depreciation = 0.35
+market_elasticity = 1.0
+log_sd = 0.15
+
+[leasing]
+age_months = 0.0
+odometer_km = 0.0
+consumption_per_100km = 18.0
+frailty_log_sd = 0.30
+base_annual_intensity = 0.10
+age_effect = 0.06
+mileage_effect = 0.15
+insurance_annual = 900.0
+tax_annual = 0.0
+insurance_indexed = true
+tax_indexed = false
+maintenance_months = 24
+maintenance_km = 30000.0
+maintenance_cost = 300.0
+maintenance_hours = 1.5
+maintenance_days = 0.25
+# Wartungszähler beginnen mit Kauf/Leasing; seit letzter Wartung konfigurierbar.
+months_since_maintenance = 0
+km_since_maintenance = 0.0
+replacement_per_day = 45.0
+replacement_coverage = 0.5
+# Garantie: Alters- und Kilometergrenze, Deckung je Schadensklasse.
+warranty_age_months = 48.0
+warranty_km = 100000.0
+warranty_coverage = [1.0, 1.0, 0.90]
+
+[[leasing.severity]]
+probability = 0.65
+# log(Reparatur EUR), log(Ausfalltage), log(Organisationsstunden)
+log_mean = [5.521460917862246, 0.0, 0.0]
+log_covariance = [[0.25, 0.10, 0.06], [0.10, 0.25, 0.08], [0.06, 0.08, 0.16]]
+[[leasing.severity]]
+probability = 0.28
+log_mean = [6.907755278982137, 1.098612288668110, 0.6931471805599453]
+log_covariance = [[0.36, 0.15, 0.08], [0.15, 0.36, 0.10], [0.08, 0.10, 0.25]]
+[[leasing.severity]]
+probability = 0.07
+log_mean = [8.294049640102028, 2.302585092994046, 1.3862943611198906]
+log_covariance = [[0.49, 0.20, 0.12], [0.20, 0.49, 0.15], [0.12, 0.15, 0.36]]
+
+[used]
+age_months = 72.0
+odometer_km = 80000.0
+consumption_per_100km = 6.5
+frailty_log_sd = 0.50
+base_annual_intensity = 0.25
+age_effect = 0.08
+mileage_effect = 0.25
+insurance_annual = 650.0
+tax_annual = 150.0
+insurance_indexed = true
+tax_indexed = false
+maintenance_months = 12
+maintenance_km = 15000.0
+maintenance_cost = 400.0
+maintenance_hours = 2.0
+maintenance_days = 0.5
+months_since_maintenance = 0
+km_since_maintenance = 0.0
+replacement_per_day = 45.0
+replacement_coverage = 0.0
+warranty_age_months = 84.0
+warranty_km = 100000.0
+warranty_coverage = [0.5, 0.5, 0.5]
+
+[[used.severity]]
+probability = 0.60
+log_mean = [5.703782474656201, 0.0, 0.4054651081081644]
+log_covariance = [[0.25, 0.10, 0.06], [0.10, 0.25, 0.08], [0.06, 0.08, 0.16]]
+[[used.severity]]
+probability = 0.30
+log_mean = [7.090076835776092, 1.3862943611198906, 1.098612288668110]
+log_covariance = [[0.36, 0.15, 0.08], [0.15, 0.36, 0.10], [0.08, 0.10, 0.25]]
+[[used.severity]]
+probability = 0.10
+log_mean = [8.411832675758411, 2.4849066497880004, 1.791759469228055]
+log_covariance = [[0.49, 0.20, 0.12], [0.20, 0.49, 0.15], [0.12, 0.15, 0.36]]

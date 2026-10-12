@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lokaler stochastischer Vergleich von Elektro-Leasing und Gebrauchtwagenkauf mit Julia.">
+  <title>Mobilitätsstudio · Leasing oder kaufen?</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#results">Zu den Ergebnissen</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Mobilitätsstudio Startseite"><span class="brand-mark">m<span>↗</span></span><span>mobilitätsstudio<small>DEINE ENTSCHEIDUNG. DURCHGERECHNET.</small></span></a>
+    <div class="top-meta"><span class="status-dot"></span> Lokales Modell <span class="version">JULIA</span></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Szenario konfigurieren">
+      <div class="sidebar-heading"><span class="eyebrow">01 / ANNAHMEN</span><button id="reset" class="text-button" type="button">Zurücksetzen ↺</button></div>
+      <h2>Dein Szenario</h2><p class="muted intro">Gleicher Mobilitätsbedarf.<br>Zwei Wege, ihn zu decken.</p>
+      <form id="controls">
+        <div class="control"><label for="annual_km">Fahrleistung <output id="annual_km-output" for="annual_km">—</output></label><input type="range" id="annual_km" name="annual_km" min="0" max="60000" step="500"><div class="range-labels"><span>0 km</span><span>60.000 km / Jahr</span></div></div>
+        <div class="control split-control"><label for="monthly_rate">Leasingrate<small>Konstante Monatsrate</small></label><div class="number-wrap"><input type="number" id="monthly_rate" name="monthly_rate" min="0" max="2000" step="any" required><span>€</span></div></div>
+        <div class="control split-control"><label for="purchase_price">Kaufpreis Gebrauchtwagen<small>Einmaliger Barkauf</small></label><div class="number-wrap"><input type="number" id="purchase_price" name="purchase_price" min="0" max="250000" step="any" required><span>€</span></div></div>
+        <div class="control split-control"><label for="subsidy">Förderung<small>Angenommene Zahlung</small></label><div class="number-wrap"><input type="number" id="subsidy" name="subsidy" min="0" max="15000" step="any" required><span>€</span></div></div>
+        <div class="control"><label for="risk_weight">Risikoaversion <output id="risk_weight-output" for="risk_weight">—</output></label><input type="range" id="risk_weight" name="risk_weight" min="0" max="1" step="0.05"><div class="range-labels"><span>Erwartungswert</span><span>Teuerste Fälle</span></div></div>
+        <details open class="preference-controls"><summary>Was ist dir Sorgenfreiheit wert?</summary>
+          <div class="control split-control"><label for="organization_hour">Organisation<small>Je Stunde</small></label><div class="number-wrap"><input type="number" id="organization_hour" name="organization_hour" min="0" max="200" step="any" required><span>€</span></div></div>
+          <div class="control split-control"><label for="downtime_day">Ausfall<small>Je Tag, zusätzlich zu Geldkosten</small></label><div class="number-wrap"><input type="number" id="downtime_day" name="downtime_day" min="0" max="300" step="any" required><span>€</span></div></div>
+          <div class="control split-control"><label for="unplanned_event">Ungeplanter Defekt<small>Je Ereignis</small></label><div class="number-wrap"><input type="number" id="unplanned_event" name="unplanned_event" min="0" max="1000" step="any" required><span>€</span></div></div>
+        </details>
+        <details class="simulation-controls"><summary>Simulation einstellen</summary><label for="samples">Zukunftspfade</label><select name="samples" id="samples"><option value="1000">1.000 · schnell</option><option value="10000" selected>10.000 · Standard</option><option value="50000">50.000 · genauer</option></select><label for="seed">Zufallsstart (Seed)</label><input type="number" name="seed" id="seed" min="0" max="2147483647" step="1" required></details>
+        <button id="calculate" class="primary-button" type="submit">Szenario berechnen <span>↗</span></button>
+        <p id="calculation-status" class="calculation-status" role="status" aria-live="polite">Verbinde mit Julia …</p>
+      </form>
+      <p class="assumption-note"><span>ⓘ</span> Beispielparameter, keine kalibrierte Prognose. Die Förderung ist eine Annahme. Weitere Vertragsdaten stehen in der TOML-Konfiguration.</p>
+    </aside>
+    <main id="results">
+      <div class="page-heading"><div><span class="eyebrow">02 / ENTSCHEIDUNGSRAUM</span><h1>Leasing oder kaufen?</h1><p>Zukunft ist unsicher. Dein Vergleich muss es nicht bleiben.</p></div><button type="button" id="download" class="secondary-button" disabled>↓ Ergebnisse</button></div>
+      <div class="scenario-strip"><span id="scenario-meta">Modell wird geladen …</span><span class="legend"><span class="legend-item"><i class="dot leasing"></i> E-Leasing</span><span class="legend-item"><i class="dot used"></i> Gebrauchtwagen</span></span></div>
+      <div id="error" role="alert" hidden></div>
+      <div id="initial-loading" class="loading-panel"><span class="spinner"></span><h2>Wir rechnen mögliche Zukünfte durch.</h2><p>Beim ersten Start kompiliert Julia den Rechenkern. Danach geht es schneller.</p></div>
+      <div id="dashboard-content" hidden>
+        <div class="metrics-grid">
+          <article class="metric-card"><span class="metric-label"><i class="dot leasing"></i> E-Leasing</span><strong id="leasing-mean">—</strong><span>Erwartete finanzielle Kosten</span><div class="metric-bottom" id="leasing-tail">—</div></article>
+          <article class="metric-card"><span class="metric-label"><i class="dot used"></i> Gebrauchtwagen</span><strong id="used-mean">—</strong><span>Erwartete finanzielle Kosten</span><div class="metric-bottom" id="used-tail">—</div></article>
+          <article class="metric-card accent-card"><span class="metric-label">Nach Kosten, Belastung und Risiko</span><strong id="preferred">—</strong><span id="decision-gap">—</span><div class="metric-bottom" id="decision-probability">—</div></article>
+        </div>
+        <nav class="tabs" role="tablist" aria-label="Ergebnisansichten">
+          <button role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Überblick</button>
+          <button role="tab" id="tab-risk" aria-selected="false" aria-controls="panel-risk" data-tab="risk" tabindex="-1">Risiko</button>
+          <button role="tab" id="tab-reliability" aria-selected="false" aria-controls="panel-reliability" data-tab="reliability" tabindex="-1">Alltag & Zuverlässigkeit</button>
+          <button role="tab" id="tab-decision" aria-selected="false" aria-controls="panel-decision" data-tab="decision" tabindex="-1">Entscheidungsgrenzen</button>
+          <button role="tab" id="tab-model" aria-selected="false" aria-controls="panel-model" data-tab="model" tabindex="-1">Das Modell</button>
+        </nav>
+        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <article class="panel"><div class="panel-heading"><div><span class="eyebrow">KOSTENAUFBAU</span><h2>Wohin fließt das Geld?</h2></div><span class="unit-label">Erwartete Barwerte · €</span></div><div id="cost-chart" class="chart"></div><p class="chart-note">Förderung und Verkaufserlös reduzieren die Kosten und stehen links von null.</p><details class="data-details"><summary>Alle Kostenbestandteile ansehen</summary><div id="cost-table" class="table-scroll"></div></details></article>
+          <div class="two-columns"><article class="panel"><span class="eyebrow">DIREKTER VERGLEICH</span><h2>Welche Zukunft ist günstiger?</h2><div id="delta-chart" class="chart"></div><p id="delta-note" class="chart-note"></p></article><article class="panel comfort-panel"><span class="eyebrow">SORGENFREIHEIT</span><h2>Zeit und Ruhe haben einen Wert.</h2><strong class="large-number" id="comfort-value">—</strong><p id="comfort-caption"></p><div id="comfort-breakdown"></div><p class="chart-note">Persönliche Bewertung zusätzlich zu tatsächlichen Geldkosten. Mietwagenkosten sind bereits finanziell erfasst.</p></article></div>
+        </section>
+        <section id="panel-risk" role="tabpanel" aria-labelledby="tab-risk" hidden>
+          <article class="panel"><div class="panel-heading"><div><span class="eyebrow">KOSTENVERTEILUNG</span><h2>Der Durchschnitt ist nur ein Teil der Geschichte.</h2></div><label class="compact-select" for="distribution-mode">Bewertung<select id="distribution-mode"><option value="financial">Nur finanzielle Kosten</option><option value="total">Kosten + persönliche Belastung</option></select></label></div><div id="distribution-chart" class="chart"></div><p class="chart-note">Anteil der simulierten Pfade je Kostenintervall. Der gesamte beobachtete Kostenbereich wird dargestellt.</p><div id="risk-table" class="table-scroll"></div></article>
+          <article class="panel"><span class="eyebrow">SIMULATIONSFEHLER</span><h2>Wie stabil ist der geschätzte Kostenvorteil?</h2><div id="convergence-chart" class="chart"></div><p class="chart-note">Finanzielle Differenz Leasing − Kauf mit 95%-Intervallen für den Erwartungswert. Die verschachtelten Teilstichproben sind abhängig. Das ist keine Prognose- oder Parameterunsicherheit.</p></article>
+        </section>
+        <section id="panel-reliability" role="tabpanel" aria-labelledby="tab-reliability" hidden>
+          <article class="panel"><span class="eyebrow">ZUVERLÄSSIGKEIT</span><h2>Wie oft läuft alles nach Plan?</h2><div id="reliability-cards" class="reliability-grid"></div><div id="defect-chart" class="chart"></div><p class="chart-note">Ungeplante Defekte im gesamten Betrachtungszeitraum. Geplante Wartung zählt nicht als Defekt. Die letzte Klasse bündelt sechs oder mehr Ereignisse.</p></article>
+          <article class="panel"><span class="eyebrow">ALLTAGSBELASTUNG</span><h2>Was neben den Geldkosten bleibt.</h2><div id="burden-chart" class="chart"></div><p class="chart-note">Stunden und Tage enthalten planmäßige Wartung. Ausfalltage addieren Ereignisdauern ohne Überlappungsbereinigung; sie sind keine exakte Zahl von Kalendertagen ohne Fahrzeug.</p></article>
+        </section>
+        <section id="panel-decision" role="tabpanel" aria-labelledby="tab-decision" hidden>
+          <article class="panel"><div class="panel-heading"><div><span class="eyebrow">BREAK-EVEN</span><h2>Bis zu welcher Rate lohnt sich Leasing?</h2></div><div class="highlight-number"><strong id="breakeven-value">—</strong><span>pro Monat</span></div></div><div id="breakeven-chart" class="chart"></div><p id="breakeven-note" class="chart-note"></p></article>
+          <article class="panel"><div class="panel-heading"><div><span class="eyebrow">ROBUSTHEIT</span><h2>Wo kippt die Entscheidung?</h2></div><button id="calculate-map" type="button" class="secondary-button">Landkarte berechnen ↗</button></div><p class="muted">Zusätzliche Simulationen variieren die Fahrleistung und unsichere Modellparameter.</p><p id="map-status" role="status" class="chart-note">Noch nicht berechnet. Die aktuelle Monatsrate und Fahrleistung werden in der Landkarte markiert.</p><div id="robustness-content" hidden><div id="map-chart" class="chart"></div><p class="chart-note">Unterhalb der Grenzrate wird Leasing nach J bevorzugt, oberhalb der Gebrauchtwagen. Zwischen den simulierten Fahrleistungen ist die Grenze linear interpoliert.</p><h3>Wie verändern einzelne Annahmen die Bewertung?</h3><div id="sensitivity-chart" class="chart"></div><p class="chart-note">J(Leasing) − J(Kauf) in Euro: negativ spricht für Leasing. Je Zeile wird nur ein Parameter geändert. Kreise markieren den niedrigen, Rauten den hohen Parameterwert.</p><div id="sensitivity-table" class="table-scroll"></div></div></article>
+        </section>
+        <section id="panel-model" role="tabpanel" aria-labelledby="tab-model" hidden>
+          <article class="panel"><span class="eyebrow">MODELLSTRUKTUR</span><h2>Eine gemeinsame Zukunft. Zwei Alternativen.</h2><div class="model-flow"><div class="model-stage environment"><span>GEMEINSAME UMWELT</span><strong>Fahrleistung · Energiepreise · Inflation · Markt</strong><p>Jeder Zukunftspfad gilt für beide Fahrzeuge.</p></div><div class="flow-arrow">↓</div><div class="model-branches"><div class="model-stage"><i class="dot leasing"></i><strong>Neues E-Fahrzeug</strong><p>Leasingrate · Verbrauch · Garantie<br>Defekte · Wartung · Rückgabe</p></div><div class="model-stage"><i class="dot used"></i><strong>Gebrauchter Verbrenner</strong><p>Kaufpreis · Verbrauch · Garantie<br>Defekte · Wartung · Restwert</p></div></div><div class="flow-arrow">↓</div><div class="model-branches"><div class="model-stage"><span>FINANZIELL</span><strong>Kostenbarwert C</strong><p>Alle Zahlungen, diskontiert auf heute.</p></div><div class="model-stage"><span>PERSÖNLICH</span><strong>Belastungsbarwert B</strong><p>Zeit, Ausfall und ungeplante Ereignisse.</p></div></div><div class="flow-arrow">↓</div><div class="model-stage final-stage"><span>DEINE BEWERTUNG</span><strong>J = (1 − λ) · E[C + B] + λ · CVaR[C + B]</strong><p>Die Alternative mit dem kleineren J wird bevorzugt.</p></div></div></article>
+          <div class="two-columns"><article class="panel"><h3>Was bedeutet CVaR?</h3><p>Bei α = 95 % ist der CVaR der durchschnittliche Kostenwert der teuersten 5 % der simulierten Fälle. Er macht seltene, hohe Kosten sichtbar.</p><h3>Was steuert die Risikoaversion?</h3><p>λ = 0 bewertet nur den Erwartungswert. λ = 1 bewertet ausschließlich den CVaR. Dazwischen werden beide gewichtet.</p></article><article class="panel"><h3>Was kann das Modell nicht wissen?</h3><p>Die Beispielparameter sind nicht empirisch kalibriert. Sensitivitäten zeigen, wie Ergebnisse von Annahmen abhängen; sie ersetzen keine Daten über ein konkretes Fahrzeug oder Angebot.</p><h3>Reproduzierbar rechnen</h3><p>Mit denselben Parametern, Seed und derselben Julia-Version lässt sich die Rechnung wiederholen.</p><button id="download-config" type="button" class="secondary-button">↓ Parameter als TOML</button></article></div>
+        </section>
+        <footer class="footer"><span>Alle Geldwerte sind nominal modelliert und auf heute diskontiert.</span><span id="footer-meta"></span></footer>
+      </div>
+    </main>
+  </div>
+  <noscript>Dieses lokale Dashboard benötigt JavaScript. Die Simulation kann alternativ über bin/simulate.jl gestartet werden.</noscript>
+</body>
+</html>
