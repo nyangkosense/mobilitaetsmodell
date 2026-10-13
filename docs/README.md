@@ -80,7 +80,7 @@ Zur Berücksichtigung von Risikoaversion wird eine Kombination aus Erwartungswer
 
 $$
 J(a)=(1-\lambda)\mathbb{E}[Z^a]
-+\lambda\operatorname{CVaR}_{0.95}(Z^a)
++\lambda\mathrm{CVaR}_{0.95}(Z^a)
 $$
 
 Der Parameter $\lambda\in[0,1]$ steuert die Gewichtung besonders ungünstiger Kostenverläufe.
