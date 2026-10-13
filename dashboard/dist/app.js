@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const COLORS = {leasing: "#087f75", used: "#c7793a", grid: "#e7ece7", ink: "#172e32", muted: "#6e7d7b"};
+const COLORS = {leasing: "#0969da", used: "#9a6700", grid: "#d8dee4", ink: "#1f2328", muted: "#59636e"};
 const euro = (v, digits = 0) => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", maximumFractionDigits: digits}).format(v);
 const number = (v, digits = 0) => new Intl.NumberFormat("de-DE", {maximumFractionDigits: digits}).format(v);
 const percent = (v, digits = 1) => `${number(v * 100, digits)} %`;
@@ -33,10 +33,10 @@ function table(headers, rows) {
 
 function renderCosts(data) {
   const categories = [
-    ["Vertrag / Kauf", ["purchase", "lease"], "#285653"], ["Energie", ["energy"], "#528b7a"],
-    ["Versicherung / Steuer", ["insurance", "tax"], "#8bb49b"], ["Wartung", ["maintenance"], "#bccdb0"],
-    ["Defekte / Ersatzmobilität", ["repair", "replacement"], "#d9b788"], ["Rückgabe / Mehr-km", ["return_damage", "excess_mileage"], "#b98765"],
-    ["Förderung / Verkauf", ["subsidy", "resale"], "#aab7be"]
+    ["Vertrag / Kauf", ["purchase", "lease"], "#0550ae"], ["Energie", ["energy"], "#218bff"],
+    ["Versicherung / Steuer", ["insurance", "tax"], "#54aeff"], ["Wartung", ["maintenance"], "#a5d6ff"],
+    ["Defekte / Ersatzmobilität", ["repair", "replacement"], "#d4a72c"], ["Rückgabe / Mehr-km", ["return_damage", "excess_mileage"], "#9a6700"],
+    ["Förderung / Verkauf", ["subsidy", "resale"], "#8c959f"]
   ];
   const alternatives = [data.summary.leasing, data.summary.used];
   const values = alternatives.map(a => categories.map(([, keys])=>keys.reduce((sum,k)=>sum+a.components_mean[k],0)));
@@ -45,7 +45,7 @@ function renderCosts(data) {
   const width=870, height=265, x=scale(lo,hi,110,850);
   let body="";
   for (const v of ticks(lo,hi,5)) body += line(x(v),20,x(v),150) + text(x(v),174,moneyTick(v),'text-anchor="middle"');
-  body += line(x(0),15,x(0),153,"#b5c5bc");
+  body += line(x(0),15,x(0),153,"#8c959f");
   values.forEach((vals,a)=>{
     const y=40+a*70;
     body+=text(0,y+15,a===0?"E-Leasing":"Gebraucht",'class="svg-heading"')+text(0,y+33,euro(alternatives[a].financial.mean),'class="svg-small"');
@@ -135,7 +135,7 @@ function renderReliability(data) {
   for(const v of ticks(0,Math.max(...data.defects.leasing,...data.defects.used)*1.15,4))body+=line(60,y(v),850,y(v))+text(50,y(v)+4,percent(v,0),'text-anchor="end"');
   for(let i=0;i<=6;i++){
     const barWidth=(x(1)-x(0))*0.3;
-    ["leasing","used"].forEach((name,j)=>{const v=data.defects[name][i];body+=rect(x(i)+(j*barWidth)+10,y(v),barWidth-3,y(0)-y(v),COLORS[name],`${name==="leasing"?"Leasing":"Kauf"}, ${i===6?"6+":i} Defekte: ${percent(v)}`, 'rx="2"');});
+    ["leasing","used"].forEach((name,j)=>{const v=data.defects[name][i];body+=rect(x(i)+(j*barWidth)+10,y(v),barWidth-3,y(0)-y(v),COLORS[name],`${name==="leasing"?"Leasing":"Kauf"}, ${i===6?"6+":i} Defekte: ${percent(v)}`, 'rx="0"');});
     body+=text(x(i)+barWidth+9,height-22,i===6?"6+":i,'text-anchor="middle"');
   }
   $("defect-chart").innerHTML=svg(width,height,"Häufigkeit ungeplanter Defekte je Alternative",body);
@@ -144,7 +144,7 @@ function renderReliability(data) {
   indicators.forEach(([label,key,unit],i)=>{
     const top=i*87+18,L=data.summary.leasing[key],G=data.summary.used[key],max=Math.max(L,G,0.01),sx=scale(0,max,205,745);
     body+=text(0,top+21,label,'class="svg-heading"');
-    [L,G].forEach((v,j)=>{body+=rect(205,top+j*25,sx(v)-205,15,j===0?COLORS.leasing:COLORS.used,`${label}: ${number(v,2)} ${unit}`,'rx="3"')+text(sx(v)+9,top+j*25+12,`${number(v,1)} ${unit}`);});
+    [L,G].forEach((v,j)=>{body+=rect(205,top+j*25,sx(v)-205,15,j===0?COLORS.leasing:COLORS.used,`${label}: ${number(v,2)} ${unit}`,'rx="0"')+text(sx(v)+9,top+j*25+12,`${number(v,1)} ${unit}`);});
   });
   $("burden-chart").innerHTML=svg(width,280,"Erwartete Organisationsstunden, Ausfalltage und Wartungstermine. Jede Kennzahl mit eigener Skala.",body+text(0,275,"Jede Kennzahl hat eine eigene Skala.",'class="svg-small"'));
 }
@@ -170,9 +170,9 @@ function renderRobustness(data,robust) {
   const maxRate=Math.max(1000,...rows.map(r=>r.monthly_rate*1.2),data.controls.monthly_rate*1.15);
   const a=axes({width,height,xlo,xhi,yhi:maxRate,xlabel:"Fahrleistung · km / Jahr",ylabel:"Leasingrate · € / Monat",xformat:v=>number(v),yformat:v=>number(v)});
   const points=rows.map(r=>[a.x(r.annual_km),a.y(Math.max(0,Math.min(maxRate,r.monthly_rate)))]);
-  let body=rect(a.x(xlo),25,a.x(xhi)-a.x(xlo),a.y(0)-25,"#f8ecdf");
+  let body=rect(a.x(xlo),25,a.x(xhi)-a.x(xlo),a.y(0)-25,"#fff8c5");
   const area=[[a.x(xlo),a.y(0)],...points,[a.x(xhi),a.y(0)]];
-  body+=`<polygon points="${area.map(p=>p.join(",")).join(" ")}" fill="#e0f1e8"/>`+a.body;
+  body+=`<polygon points="${area.map(p=>p.join(",")).join(" ")}" fill="#ddf4ff"/>`+a.body;
   body+=polyline(points,COLORS.ink);
   rows.forEach((r,i)=>{body+=dot(...points[i],COLORS.ink,`${number(r.annual_km)} km/Jahr: Grenzrate ${euro(r.monthly_rate,2)}`,3);});
   body+=text(a.x(xlo)+15,50,"Gebrauchtwagen bevorzugt",'class="svg-heading"')+text(a.x(xlo)+15,a.y(0)-15,"E-Leasing bevorzugt",'class="svg-heading"');
@@ -189,8 +189,8 @@ function renderRobustness(data,robust) {
   body+=line(sx(0),5,sx(0),sh-45,COLORS.ink)+line(sx(base),5,sx(base),sh-45,COLORS.muted,'stroke-dasharray="3 4"');
   specs.forEach((r,i)=>{
     const y=28+i*60;
-    body+=text(0,y+4,r.label,'class="svg-heading"')+text(0,y+20,`${number(r.low,3)} → ${number(r.high,3)} ${r.unit}`,'class="svg-small"');
-    body+=line(sx(r.low_score),y,sx(r.high_score),y,"#c8d6cf",'stroke-width="6"');
+    body+=text(0,y+4,r.label,'class="svg-heading"')+text(0,y+20,`${number(r.low,3)} bis ${number(r.high,3)} ${r.unit}`,'class="svg-small"');
+    body+=line(sx(r.low_score),y,sx(r.high_score),y,"#d1d9e0",'stroke-width="6"');
     body+=dot(sx(r.low_score),y,COLORS.leasing,`Niedriger Parameterwert: ${euro(r.low_score)}`,5);
     const xx=sx(r.high_score);
     body+=`<polygon points="${xx},${y-6} ${xx+6},${y} ${xx},${y+6} ${xx-6},${y}" fill="${COLORS.used}"><title>Hoher Parameterwert: ${esc(euro(r.high_score))}</title></polygon>`;
